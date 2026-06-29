@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home Stock IndexedDB</title>
+
+  <style>
+    :root {
+      --primary: #ee4d2d;
+      --primary-dark: #d94122;
+      --secondary: #2f80ed;
+      --success: #27ae60;
+      --warning: #f2994a;
+      --danger: #eb5757;
+      --dark: #222;
+      --muted: #777;
+      --bg: #f6f6f6;
+      --card: #ffffff;
+      --border: #e7e7e7;
+      --shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: Arial, Tahoma, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--dark);
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #ee4d2d, #ff7a45);
+      color: white;
+      padding: 18px 18px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 4px 16px rgba(238, 77, 45, 0.25);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: bold;
+      font-size: 24px;
+    }
+
+    .logo-icon {
+      background: white;
+      color: var(--primary);
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 23px;
+    }
+
+    .storage-badge {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    .search-box {
+      display: grid;
+      grid-template-columns: 1fr 180px;
+      gap: 10px;
+    }
+
+    .search-box input,
+    .search-box select {
+      border: none;
+      border-radius: 999px;
+      padding: 13px 16px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 22px auto;
+      padding: 0 16px 40px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(145px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .summary-card {
+      background: white;
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .summary-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .summary-card strong {
+      font-size: 30px;
+      line-height: 1;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .panel-body {
+      padding: 18px;
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    input,
+    select,
+    button,
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #d9d9d9;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(238, 77, 45, 0.12);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #fff7f4;
+      border-radius: 12px;
+      border: 1px solid #ffd6ca;
+    }
+
+    .checkbox-row input {
+      width: auto;
+      margin: 0;
+    }
+
+    .image-preview {
+      width: 100%;
+      height: 190px;
+      border: 1px dashed #ccc;
+      border-radius: 14px;
+      object-fit: cover;
+      background: #fafafa;
+      margin-top: 8px;
+    }
+
+    .btn {
+      border: none;
+      background: var(--primary);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.16s ease;
+    }
+
+    .btn:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn.secondary { background: var(--secondary); }
+    .btn.success { background: var(--success); }
+    .btn.warning { background: var(--warning); }
+    .btn.danger { background: var(--danger); }
+
+    .btn.light {
+      background: #f1f1f1;
+      color: #333;
+      border: 1px solid var(--border);
+    }
+
+    .btn-row,
+    .backup-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+      background: white;
+    }
+
+    .filter-tabs button {
+      width: auto;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: #fafafa;
+      color: #333;
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .filter-tabs button.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .products {
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .product-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+    }
+
+    .product-img {
+      width: 100%;
+      height: 170px;
+      object-fit: cover;
+      background: #f3f3f3;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .product-content {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+
+    .category-badge {
+      color: var(--primary);
+      background: #fff1ec;
+      border: 1px solid #ffd4c6;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+      width: fit-content;
+    }
+
+    .product-title {
+      font-weight: bold;
+      font-size: 17px;
+      line-height: 1.25;
+      min-height: 42px;
+    }
+
+    .meta {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .qty {
+      font-size: 22px;
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    .status-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .pill.ok { background: #eaf8f0; color: #18783b; }
+    .pill.low { background: #fff3e3; color: #a65a00; }
+    .pill.out { background: #ffe8e8; color: #b42323; }
+    .pill.expiring { background: #fff3e3; color: #a65a00; }
+    .pill.expired { background: #ffe8e8; color: #b42323; }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 7px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    .wide-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 7px;
+    }
+
+    .card-actions button,
+    .wide-actions button {
+      padding: 8px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    .empty {
+      padding: 30px;
+      text-align: center;
+      color: var(--muted);
+      grid-column: 1 / -1;
+      background: #fafafa;
+      border: 1px dashed #ddd;
+      border-radius: 16px;
+    }
+
+    .alert-box,
+    .info-box {
+      margin-bottom: 16px;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      border: 1px solid #ffd6a1;
+      color: #7a4200;
+      background: #fff3e3;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .info-box {
+      display: block;
+      border-color: #cfe2ff;
+      background: #eef6ff;
+      color: #204b78;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .small-note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      margin-top: 8px;
+    }
+
+    .danger-zone {
+      border-top: 1px solid var(--border);
+      margin-top: 16px;
+      padding-top: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .summary {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .search-box {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .topbar {
+        position: static;
+      }
+
+      .summary {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .summary-card {
+        padding: 12px;
+      }
+
+      .summary-card strong {
+        font-size: 24px;
+      }
+
+      .two-col,
+      .btn-row,
+      .backup-row {
+        grid-template-columns: 1fr;
+      }
+
+      .products {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        padding: 10px;
+      }
+
+      .product-img {
+        height: 130px;
+      }
+
+      .product-title {
+        font-size: 15px;
+        min-height: 38px;
+      }
+
+      .card-actions,
+      .wide-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <div class="logo">
+          <div class="logo-icon">🛒</div>
+          <div>
+            Home Stock
+            <div style="font-size:13px;font-weight:normal;opacity:.9;">เช็คสต๊อกของใช้และของกินในบ้าน</div>
+          </div>
+        </div>
+        <div class="storage-badge">บันทึกด้วย IndexedDB + สำรอง/ย้ายเครื่องด้วย JSON</div>
+      </div>
+
+      <div class="search-box">
+        <input id="searchInput" type="search" placeholder="ค้นหาสินค้า เช่น โฟมล้างหน้า, นม, น้ำยาซักผ้า..." />
+        <select id="categoryFilter">
+          <option value="all">ทุกหมวดหมู่</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alertBox" class="alert-box"></div>
+
+    <div class="info-box">
+      ข้อมูลถูกเก็บใน IndexedDB ของ browser เครื่องนี้ เหมาะกับมือถือและรูปภาพมากกว่า localStorage ถ้าต้องย้ายเครื่อง ให้กด <strong>สำรองข้อมูล</strong> ในเครื่องเก่า แล้วกด <strong>นำเข้าข้อมูล</strong> ในเครื่องใหม่
+    </div>
+
+    <section class="summary">
+      <div class="summary-card">
+        <span>สินค้าทั้งหมด</span>
+        <strong id="totalCount">0</strong>
+      </div>
+      <div class="summary-card">
+        <span>ใกล้หมด</span>
+        <strong id="lowCount">0</strong>
+      </div>
+      <div class="summary-card">
+        <span>หมดแล้ว</span>
+        <strong id="outCount">0</strong>
+      </div>
+      <div class="summary-card">
+        <span>ใกล้หมดอายุ</span>
+        <strong id="expiringCount">0</strong>
+      </div>
+      <div class="summary-card">
+        <span>หมดอายุแล้ว</span>
+        <strong id="expiredCount">0</strong>
+      </div>
+    </section>
+
+    <section class="layout">
+      <aside class="panel">
+        <div class="panel-header">
+          <h2 id="formTitle">เพิ่มสินค้า</h2>
+        </div>
+
+        <div class="panel-body">
+          <input type="hidden" id="editId" />
+
+          <label>หมวดหมู่</label>
+          <select id="categorySelect"></select>
+          <input id="customCategory" class="hidden" placeholder="กรอกหมวดหมู่เอง เช่น ของแต่งบ้าน" />
+
+          <label>สินค้า</label>
+          <select id="itemSelect"></select>
+          <input id="customItem" class="hidden" placeholder="กรอกชื่อสินค้าเอง เช่น โฟมล้างหน้าสูตรสิว" />
+
+          <label>ยี่ห้อ / รุ่น / กลิ่น / สูตร</label>
+          <input id="brandInput" placeholder="เช่น Senka, Smooth E, Dettol, Breeze, สูตรอ่อนโยน" />
+
+          <div class="two-col">
+            <div>
+              <label>จำนวน</label>
+              <input id="quantityInput" type="number" min="0" placeholder="เช่น 2" />
+            </div>
+            <div>
+              <label>หน่วย</label>
+              <select id="unitSelect">
+                <option value="ชิ้น">ชิ้น</option>
+                <option value="อัน">อัน</option>
+                <option value="ขวด">ขวด</option>
+                <option value="แพ็ค">แพ็ค</option>
+                <option value="กล่อง">กล่อง</option>
+                <option value="ถุง">ถุง</option>
+                <option value="กระป๋อง">กระป๋อง</option>
+                <option value="หลอด">หลอด</option>
+                <option value="ม้วน">ม้วน</option>
+                <option value="กิโลกรัม">กิโลกรัม</option>
+                <option value="ลิตร">ลิตร</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="checkbox-row">
+            <input id="hasExpiry" type="checkbox" />
+            <strong>สินค้านี้มีวันหมดอายุ</strong>
+          </div>
+
+          <div id="expiryBox" class="hidden">
+            <label>วันหมดอายุ</label>
+            <input id="expiryDate" type="date" />
+            <div class="small-note">ระบบจะแจ้งเตือนเมื่อเหลือ 2 วันก่อนหมดอายุ และแจ้งแยกเมื่อหมดอายุแล้ว</div>
+          </div>
+
+          <label>รูปสินค้า</label>
+          <input id="imageInput" type="file" accept="image/*" />
+          <img id="imagePreview" class="image-preview" alt="ตัวอย่างรูปสินค้า" />
+
+          <button class="btn" id="saveButton">เพิ่มสินค้า</button>
+
+          <div class="btn-row">
+            <button class="btn success" id="finishButton">เสร็จสิ้น</button>
+            <button class="btn light" id="resetButton">ล้างฟอร์ม</button>
+          </div>
+
+          <div class="backup-row">
+            <button class="btn secondary" id="exportButton">สำรองข้อมูล / ย้ายเครื่อง</button>
+            <label class="btn light" style="text-align:center;cursor:pointer;margin:0;">
+              นำเข้าข้อมูล
+              <input id="importInput" type="file" accept="application/json" style="display:none;" />
+            </label>
+          </div>
+
+          <div class="small-note">
+            แนะนำให้กดสำรองข้อมูลเป็นระยะ โดยเฉพาะก่อนเปลี่ยนมือถือ ล้างเครื่อง หรือล้างข้อมูล browser
+          </div>
+
+          <div class="danger-zone">
+            <button class="btn danger" id="clearAllButton">ล้างข้อมูลทั้งหมดในเครื่องนี้</button>
+            <div class="small-note">ใช้เฉพาะเมื่อต้องการเริ่มใหม่ ข้อมูลที่ล้างแล้วจะกู้ไม่ได้ถ้าไม่ได้สำรองไว้</div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel">
+        <div class="filter-tabs">
+          <button id="tab-all" class="active" data-filter="all">ทั้งหมด</button>
+          <button id="tab-low" data-filter="low">ใกล้หมด</button>
+          <button id="tab-out" data-filter="out">หมดแล้ว</button>
+          <button id="tab-expiring" data-filter="expiring">ใกล้หมดอายุ</button>
+          <button id="tab-expired" data-filter="expired">หมดอายุแล้ว</button>
+        </div>
+
+        <div id="productList" class="products"></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const DB_NAME = "HomeStockIndexedDB";
+    const DB_VERSION = 1;
+    const STORE_NAME = "products";
+    const LEGACY_LOCAL_STORAGE_KEYS = ["homeInventoryShoppingV2", "homeInventory"];
+
+    const categories = {
+      "อุปกรณ์ทำความสะอาดและซักล้าง": [
+        "น้ำยาซักผ้า",
+        "น้ำยาปรับผ้านุ่ม",
+        "ผงซักฟอก",
+        "น้ำยาล้างจาน",
+        "น้ำยาถูพื้น",
+        "น้ำยาล้างห้องน้ำ",
+        "น้ำยาเช็ดกระจก",
+        "ฟองน้ำล้างจาน",
+        "แปรงขัดพื้น",
+        "ไม้ถูพื้น",
+        "ถุงขยะ",
+        "กระดาษทิชชู่",
+        "สเปรย์ดับกลิ่น",
+        "อื่น ๆ"
+      ],
+
+      "ของใช้ส่วนตัว": [
+        "สบู่",
+        "แชมพู",
+        "ครีมนวดผม",
+        "ยาสีฟัน",
+        "แปรงสีฟัน",
+        "โฟมล้างหน้า",
+        "คลีนซิ่ง",
+        "โทนเนอร์",
+        "เซรั่ม",
+        "ครีมบำรุงผิว",
+        "ครีมอาบน้ำ",
+        "โลชั่น",
+        "ครีมกันแดด",
+        "โรลออน",
+        "มีดโกน",
+        "ผ้าอนามัย",
+        "สำลี",
+        "คอตตอนบัด",
+        "อื่น ๆ"
+      ],
+
+      "อาหารและเครื่องดื่ม": [
+        "ข้าวสาร",
+        "บะหมี่กึ่งสำเร็จรูป",
+        "ไข่",
+        "นม",
+        "น้ำดื่ม",
+        "กาแฟ",
+        "ชา",
+        "น้ำผลไม้",
+        "ปลากระป๋อง",
+        "อาหารแช่แข็ง",
+        "ขนม",
+        "ซีเรียล",
+        "ขนมปัง",
+        "เนื้อสัตว์",
+        "ผัก",
+        "ผลไม้",
+        "โยเกิร์ต",
+        "อื่น ๆ"
+      ],
+
+      "เครื่องปรุงและวัตถุดิบทำอาหาร": [
+        "น้ำปลา",
+        "ซีอิ๊ว",
+        "ซอสหอยนางรม",
+        "น้ำตาล",
+        "เกลือ",
+        "พริกไทย",
+        "น้ำมันพืช",
+        "ซอสมะเขือเทศ",
+        "ซอสพริก",
+        "ผงปรุงรส",
+        "กะทิ",
+        "แป้ง",
+        "อื่น ๆ"
+      ],
+
+      "ยาและอุปกรณ์ปฐมพยาบาล": [
+        "ยาพาราเซตามอล",
+        "ยาแก้แพ้",
+        "ยาแก้ไอ",
+        "ยาแก้ท้องเสีย",
+        "ยาดม",
+        "พลาสเตอร์ยา",
+        "แอลกอฮอล์",
+        "น้ำเกลือ",
+        "หน้ากากอนามัย",
+        "เจลล้างมือ",
+        "ปรอทวัดไข้",
+        "อื่น ๆ"
+      ],
+
+      "ของใช้ในครัว": [
+        "ฟอยล์",
+        "พลาสติกแรป",
+        "ถุงซิปล็อก",
+        "ถุงร้อน",
+        "ถุงเย็น",
+        "กระดาษรองอบ",
+        "น้ำยาล้างผัก",
+        "ผ้าเช็ดจาน",
+        "อื่น ๆ"
+      ],
+
+      "ของใช้เด็ก": [
+        "ผ้าอ้อม",
+        "นมผง",
+        "ทิชชู่เปียก",
+        "ขวดนม",
+        "สบู่เด็ก",
+        "แชมพูเด็ก",
+        "อาหารเด็ก",
+        "อื่น ๆ"
+      ],
+
+      "ของใช้สัตว์เลี้ยง": [
+        "อาหารสุนัข",
+        "อาหารแมว",
+        "ทรายแมว",
+        "แชมพูสัตว์เลี้ยง",
+        "ถุงเก็บมูลสัตว์",
+        "ขนมสัตว์เลี้ยง",
+        "อื่น ๆ"
+      ],
+
+      "เครื่องเขียนและอุปกรณ์สำนักงาน": [
+        "ปากกา",
+        "ดินสอ",
+        "กระดาษ A4",
+        "เทปกาว",
+        "กาว",
+        "แฟ้ม",
+        "คลิปหนีบกระดาษ",
+        "ลวดเย็บกระดาษ",
+        "อื่น ๆ"
+      ],
+
+      "อุปกรณ์ไฟฟ้าและแบตเตอรี่": [
+        "ถ่าน AA",
+        "ถ่าน AAA",
+        "หลอดไฟ",
+        "ปลั๊กพ่วง",
+        "สายชาร์จ",
+        "หัวชาร์จ",
+        "รีโมต",
+        "อื่น ๆ"
+      ],
+
+      "เครื่องมือและซ่อมแซมบ้าน": [
+        "ไขควง",
+        "ค้อน",
+        "ตะปู",
+        "น็อต",
+        "เทปพันสายไฟ",
+        "กาวตราช้าง",
+        "สายรัดเคเบิล",
+        "อื่น ๆ"
+      ],
+
+      "อื่น ๆ": [
+        "อื่น ๆ"
+      ]
+    };
+
+    let db = null;
+    let inventory = [];
+    let activeFilter = "all";
+    let currentImageData = "";
+
+    function newId() {
+      if (window.crypto && crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+      return String(Date.now()) + "-" + Math.random().toString(16).slice(2);
+    }
+
+    function placeholderImage() {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="600" height="400">
+          <rect width="100%" height="100%" fill="#f4f4f4"/>
+          <circle cx="300" cy="155" r="62" fill="#ffd9cf"/>
+          <rect x="160" y="240" width="280" height="34" rx="17" fill="#ee4d2d"/>
+          <text x="300" y="262" font-size="18" text-anchor="middle" fill="#ffffff" font-family="Arial">No Product Image</text>
+        </svg>
+      `;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error("browser นี้ไม่รองรับ IndexedDB"));
+          return;
+        }
+
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = event => {
+          const database = event.target.result;
+
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            const store = database.createObjectStore(STORE_NAME, { keyPath: "id" });
+            store.createIndex("category", "category", { unique: false });
+            store.createIndex("name", "name", { unique: false });
+            store.createIndex("expiryDate", "expiryDate", { unique: false });
+            store.createIndex("updatedAt", "updatedAt", { unique: false });
+          }
+        };
+
+        request.onsuccess = event => resolve(event.target.result);
+        request.onerror = event => reject(event.target.error);
+      });
+    }
+
+    function getAllProductsFromDB() {
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, "readonly");
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.getAll();
+
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function putProductToDB(product) {
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, "readwrite");
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.put(product);
+
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function deleteProductFromDB(id) {
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, "readwrite");
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.delete(id);
+
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function replaceAllProductsInDB(products) {
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, "readwrite");
+        const store = transaction.objectStore(STORE_NAME);
+
+        store.clear();
+
+        products.forEach(product => {
+          store.put(normalizeProduct(product));
+        });
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+    }
+
+    function normalizeProduct(product) {
+      const now = new Date().toISOString();
+
+      return {
+        id: String(product.id || newId()),
+        category: String(product.category || "อื่น ๆ"),
+        name: String(product.name || "ไม่ระบุชื่อสินค้า"),
+        brand: String(product.brand || ""),
+        quantity: Number(product.quantity || 0),
+        unit: String(product.unit || "ชิ้น"),
+        hasExpiry: Boolean(product.hasExpiry || product.expiryDate),
+        expiryDate: product.expiryDate || "",
+        image: product.image || placeholderImage(),
+        createdAt: product.createdAt || now,
+        updatedAt: product.updatedAt || now
+      };
+    }
+
+    async function refreshInventory() {
+      inventory = await getAllProductsFromDB();
+      renderProducts();
+      updateSummary();
+      showStartupAlerts();
+    }
+
+    async function migrateLegacyLocalStorageIfNeeded() {
+      if (localStorage.getItem("homeStockIndexedDBMigrationDone") === "yes") {
+        return false;
+      }
+
+      const currentData = await getAllProductsFromDB();
+      if (currentData.length > 0) {
+        localStorage.setItem("homeStockIndexedDBMigrationDone", "yes");
+        return false;
+      }
+
+      for (const key of LEGACY_LOCAL_STORAGE_KEYS) {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+
+        try {
+          const parsed = JSON.parse(raw);
+          const legacyItems = Array.isArray(parsed) ? parsed : parsed.inventory;
+
+          if (Array.isArray(legacyItems) && legacyItems.length > 0) {
+            await replaceAllProductsInDB(legacyItems);
+            localStorage.setItem("homeStockIndexedDBMigrationDone", "yes");
+            showMessage(`ย้ายข้อมูลเดิมจาก localStorage เข้า IndexedDB แล้ว จำนวน ${legacyItems.length} รายการ`, "info");
+            return true;
+          }
+        } catch (error) {
+          console.warn("ไม่สามารถ migrate legacy localStorage key:", key, error);
+        }
+      }
+
+      localStorage.setItem("homeStockIndexedDBMigrationDone", "yes");
+      return false;
+    }
+
+    async function initialize() {
+      try {
+        db = await openDatabase();
+        await migrateLegacyLocalStorageIfNeeded();
+
+        loadCategories();
+        loadCategoryFilter();
+        setupEventListeners();
+
+        document.getElementById("imagePreview").src = placeholderImage();
+        await refreshInventory();
+      } catch (error) {
+        const alertBox = document.getElementById("alertBox");
+        alertBox.style.display = "block";
+        alertBox.innerHTML = `
+          ไม่สามารถเปิดฐานข้อมูล IndexedDB ได้<br>
+          สาเหตุที่พบบ่อย: ใช้โหมดไม่ระบุตัวตน, browser ปิดการเก็บข้อมูลเว็บไซต์, หรือเปิดไฟล์จากบางแอปที่ไม่รองรับ<br>
+          รายละเอียด: ${escapeHTML(error.message)}
+        `;
+      }
+    }
+
+    function setupEventListeners() {
+      document.getElementById("searchInput").addEventListener("input", renderProducts);
+      document.getElementById("categoryFilter").addEventListener("change", renderProducts);
+      document.getElementById("categorySelect").addEventListener("change", handleCategoryChange);
+      document.getElementById("itemSelect").addEventListener("change", handleItemChange);
+      document.getElementById("hasExpiry").addEventListener("change", toggleExpiry);
+      document.getElementById("imageInput").addEventListener("change", previewAndCompressImage);
+      document.getElementById("saveButton").addEventListener("click", saveProduct);
+      document.getElementById("finishButton").addEventListener("click", finishAdding);
+      document.getElementById("resetButton").addEventListener("click", resetForm);
+      document.getElementById("exportButton").addEventListener("click", exportData);
+      document.getElementById("importInput").addEventListener("change", importData);
+      document.getElementById("clearAllButton").addEventListener("click", clearAllData);
+
+      document.querySelectorAll("[data-filter]").forEach(button => {
+        button.addEventListener("click", () => setFilter(button.dataset.filter));
+      });
+
+      document.getElementById("productList").addEventListener("click", handleProductAction);
+    }
+
+    function loadCategories() {
+      const categorySelect = document.getElementById("categorySelect");
+      categorySelect.innerHTML = "";
+
+      Object.keys(categories).forEach(category => {
+        const option = document.createElement("option");
+        option.value = category;
+        option.textContent = category;
+        categorySelect.appendChild(option);
+      });
+
+      handleCategoryChange();
+    }
+
+    function loadCategoryFilter() {
+      const categoryFilter = document.getElementById("categoryFilter");
+      categoryFilter.innerHTML = `<option value="all">ทุกหมวดหมู่</option>`;
+
+      Object.keys(categories).forEach(category => {
+        const option = document.createElement("option");
+        option.value = category;
+        option.textContent = category;
+        categoryFilter.appendChild(option);
+      });
+    }
+
+    function handleCategoryChange() {
+      const selectedCategory = document.getElementById("categorySelect").value;
+      const customCategory = document.getElementById("customCategory");
+      const itemSelect = document.getElementById("itemSelect");
+
+      customCategory.classList.toggle("hidden", selectedCategory !== "อื่น ๆ");
+
+      itemSelect.innerHTML = "";
+      categories[selectedCategory].forEach(item => {
+        const option = document.createElement("option");
+        option.value = item;
+        option.textContent = item;
+        itemSelect.appendChild(option);
+      });
+
+      handleItemChange();
+    }
+
+    function handleItemChange() {
+      const selectedItem = document.getElementById("itemSelect").value;
+      const customItem = document.getElementById("customItem");
+      customItem.classList.toggle("hidden", selectedItem !== "อื่น ๆ");
+    }
+
+    function toggleExpiry() {
+      const hasExpiry = document.getElementById("hasExpiry").checked;
+      document.getElementById("expiryBox").classList.toggle("hidden", !hasExpiry);
+
+      if (!hasExpiry) {
+        document.getElementById("expiryDate").value = "";
+      }
+    }
+
+    function previewAndCompressImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+        const img = new Image();
+
+        img.onload = function() {
+          const maxWidth = 800;
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement("canvas");
+
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          currentImageData = canvas.toDataURL("image/jpeg", 0.76);
+          document.getElementById("imagePreview").src = currentImageData;
+        };
+
+        img.src = e.target.result;
+      };
+
+      reader.readAsDataURL(file);
+    }
+
+    function getFormValues() {
+      const selectedCategory = document.getElementById("categorySelect").value;
+      const customCategory = document.getElementById("customCategory").value.trim();
+
+      const selectedItem = document.getElementById("itemSelect").value;
+      const customItem = document.getElementById("customItem").value.trim();
+
+      const category = selectedCategory === "อื่น ๆ" ? customCategory : selectedCategory;
+      const name = selectedItem === "อื่น ๆ" ? customItem : selectedItem;
+      const brand = document.getElementById("brandInput").value.trim();
+      const quantity = Number(document.getElementById("quantityInput").value);
+      const unit = document.getElementById("unitSelect").value;
+      const hasExpiry = document.getElementById("hasExpiry").checked;
+      const expiryDate = hasExpiry ? document.getElementById("expiryDate").value : "";
+
+      return {
+        category,
+        name,
+        brand,
+        quantity,
+        unit,
+        hasExpiry,
+        expiryDate,
+        image: currentImageData || placeholderImage()
+      };
+    }
+
+    function validateProduct(product) {
+      if (!product.category) {
+        alert("กรุณาเลือกหรือกรอกหมวดหมู่");
+        return false;
+      }
+
+      if (!product.name) {
+        alert("กรุณาเลือกหรือกรอกชื่อสินค้า");
+        return false;
+      }
+
+      if (Number.isNaN(product.quantity) || product.quantity < 0) {
+        alert("กรุณาใส่จำนวนสินค้าให้ถูกต้อง");
+        return false;
+      }
+
+      if (product.hasExpiry && !product.expiryDate) {
+        alert("กรุณาเลือกวันหมดอายุ");
+        return false;
+      }
+
+      return true;
+    }
+
+    async function saveProduct() {
+      const editId = document.getElementById("editId").value;
+      const product = getFormValues();
+
+      if (!validateProduct(product)) return;
+
+      const now = new Date().toISOString();
+
+      if (editId) {
+        const oldProduct = inventory.find(item => String(item.id) === String(editId));
+        if (!oldProduct) {
+          alert("ไม่พบสินค้าที่ต้องการแก้ไข");
+          return;
+        }
+
+        await putProductToDB({
+          ...oldProduct,
+          ...product,
+          id: oldProduct.id,
+          updatedAt: now
+        });
+      } else {
+        const existing = inventory.find(item =>
+          item.name.toLowerCase() === product.name.toLowerCase() &&
+          String(item.brand || "").toLowerCase() === product.brand.toLowerCase() &&
+          item.category.toLowerCase() === product.category.toLowerCase() &&
+          item.unit === product.unit &&
+          String(item.expiryDate || "") === String(product.expiryDate || "")
+        );
+
+        if (existing) {
+          const updated = {
+            ...existing,
+            quantity: Number(existing.quantity || 0) + product.quantity,
+            image: product.image && product.image !== placeholderImage() ? product.image : existing.image,
+            updatedAt: now
+          };
+
+          await putProductToDB(updated);
+        } else {
+          await putProductToDB({
+            id: newId(),
+            ...product,
+            createdAt: now,
+            updatedAt: now
+          });
+        }
+      }
+
+      resetForm();
+      await refreshInventory();
+      showMessage("บันทึกข้อมูลลง IndexedDB เรียบร้อยแล้ว", "info");
+    }
+
+    function resetForm() {
+      document.getElementById("editId").value = "";
+      document.getElementById("formTitle").textContent = "เพิ่มสินค้า";
+      document.getElementById("saveButton").textContent = "เพิ่มสินค้า";
+
+      document.getElementById("categorySelect").selectedIndex = 0;
+      handleCategoryChange();
+
+      document.getElementById("customCategory").value = "";
+      document.getElementById("customItem").value = "";
+      document.getElementById("brandInput").value = "";
+      document.getElementById("quantityInput").value = "";
+      document.getElementById("unitSelect").value = "ชิ้น";
+      document.getElementById("hasExpiry").checked = false;
+      document.getElementById("expiryDate").value = "";
+      document.getElementById("expiryBox").classList.add("hidden");
+      document.getElementById("imageInput").value = "";
+
+      currentImageData = "";
+      document.getElementById("imagePreview").src = placeholderImage();
+    }
+
+    function finishAdding() {
+      const lowItems = getLowStockItems();
+      const outItems = getOutStockItems();
+      const expiringItems = getExpiringItems();
+      const expiredItems = getExpiredItems();
+
+      let message = "บันทึกรายการเสร็จสิ้นแล้ว";
+      message += `\nสินค้าทั้งหมด ${inventory.length} รายการ`;
+      message += `\nสินค้าใกล้หมด ${lowItems.length} รายการ`;
+      message += `\nสินค้าหมดแล้ว ${outItems.length} รายการ`;
+      message += `\nสินค้าใกล้หมดอายุ ${expiringItems.length} รายการ`;
+      message += `\nสินค้าหมดอายุแล้ว ${expiredItems.length} รายการ`;
+
+      alert(message);
+      setFilter("all");
+    }
+
+    function setFilter(filter) {
+      activeFilter = filter;
+
+      document.querySelectorAll(".filter-tabs button").forEach(button => {
+        button.classList.remove("active");
+      });
+
+      const tab = document.getElementById(`tab-${filter}`);
+      if (tab) tab.classList.add("active");
+
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const productList = document.getElementById("productList");
+      const searchText = document.getElementById("searchInput").value.trim().toLowerCase();
+      const categoryFilter = document.getElementById("categoryFilter").value;
+
+      let items = [...inventory];
+
+      if (activeFilter === "low") items = getLowStockItems();
+      if (activeFilter === "out") items = getOutStockItems();
+      if (activeFilter === "expiring") items = getExpiringItems();
+      if (activeFilter === "expired") items = getExpiredItems();
+
+      if (categoryFilter !== "all") {
+        items = items.filter(item => item.category === categoryFilter);
+      }
+
+      if (searchText) {
+        items = items.filter(item => {
+          const text = `${item.name} ${item.brand} ${item.category} ${item.unit}`.toLowerCase();
+          return text.includes(searchText);
+        });
+      }
+
+      productList.innerHTML = "";
+
+      if (items.length === 0) {
+        productList.innerHTML = `
+          <div class="empty">
+            ยังไม่มีสินค้าที่ตรงกับเงื่อนไขนี้
+          </div>
+        `;
+        return;
+      }
+
+      items
+        .sort((a, b) => getSortScore(b) - getSortScore(a))
+        .forEach(item => {
+          const card = document.createElement("div");
+          card.className = "product-card";
+
+          const statuses = getStatuses(item);
+          const statusHTML = statuses.map(status => `
+            <span class="pill ${status.className}">${status.text}</span>
+          `).join("");
+
+          card.innerHTML = `
+            <img class="product-img" src="${item.image || placeholderImage()}" alt="${escapeHTML(item.name)}" />
+            <div class="product-content">
+              <span class="category-badge">${escapeHTML(item.category)}</span>
+              <div class="product-title">${escapeHTML(item.name)}</div>
+              <div class="meta">ยี่ห้อ/สูตร: ${escapeHTML(item.brand || "-")}</div>
+              <div class="qty">${Number(item.quantity || 0)} ${escapeHTML(item.unit)}</div>
+              <div class="meta">${getExpiryText(item)}</div>
+              <div class="status-wrap">${statusHTML}</div>
+
+              <div class="card-actions">
+                <button class="btn success" data-action="increase" data-id="${escapeHTML(item.id)}">+ เพิ่ม</button>
+                <button class="btn warning" data-action="decrease" data-id="${escapeHTML(item.id)}">- ลด</button>
+                <button class="btn secondary" data-action="edit" data-id="${escapeHTML(item.id)}">แก้ไข</button>
+              </div>
+
+              <div class="wide-actions">
+                <button class="btn danger" data-action="delete" data-id="${escapeHTML(item.id)}">ลบ</button>
+                <button class="btn light" data-action="copy" data-id="${escapeHTML(item.id)}">คัดลอก</button>
+              </div>
+            </div>
+          `;
+
+          productList.appendChild(card);
+        });
+    }
+
+    async function handleProductAction(event) {
+      const button = event.target.closest("[data-action]");
+      if (!button) return;
+
+      const action = button.dataset.action;
+      const id = button.dataset.id;
+
+      if (action === "increase") await increaseItem(id);
+      if (action === "decrease") await decreaseItem(id);
+      if (action === "edit") editItem(id);
+      if (action === "delete") await deleteItem(id);
+      if (action === "copy") await copyItem(id);
+    }
+
+    function escapeHTML(value) {
+      return String(value || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function getSortScore(item) {
+      if (isExpired(item)) return 50;
+      if (isExpiring(item)) return 40;
+      if (Number(item.quantity || 0) === 0) return 30;
+      if (Number(item.quantity || 0) === 1) return 20;
+      return 1;
+    }
+
+    function getStatuses(item) {
+      const statuses = [];
+      const quantity = Number(item.quantity || 0);
+
+      if (quantity === 0) {
+        statuses.push({ text: "สินค้าหมด", className: "out" });
+      } else if (quantity === 1) {
+        statuses.push({ text: "ใกล้หมด", className: "low" });
+      } else {
+        statuses.push({ text: "ปกติ", className: "ok" });
+      }
+
+      if (isExpired(item)) {
+        statuses.push({ text: "หมดอายุแล้ว", className: "expired" });
+      } else if (isExpiring(item)) {
+        statuses.push({ text: "ใกล้หมดอายุ", className: "expiring" });
+      }
+
+      return statuses;
+    }
+
+    function getExpiryText(item) {
+      if (!item.expiryDate) return "ไม่มีวันหมดอายุ";
+
+      const days = getDaysUntilExpiry(item.expiryDate);
+
+      if (days < 0) return `หมดอายุแล้ว: ${formatDate(item.expiryDate)}`;
+      if (days === 0) return `หมดอายุวันนี้: ${formatDate(item.expiryDate)}`;
+      if (days <= 2) return `ใกล้หมดอายุ: อีก ${days} วัน (${formatDate(item.expiryDate)})`;
+
+      return `วันหมดอายุ: ${formatDate(item.expiryDate)}`;
+    }
+
+    function formatDate(dateString) {
+      if (!dateString) return "-";
+
+      const date = new Date(dateString + "T00:00:00");
+      return date.toLocaleDateString("th-TH", {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      });
+    }
+
+    function getDaysUntilExpiry(dateString) {
+      if (!dateString) return Infinity;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const expiry = new Date(dateString + "T00:00:00");
+      expiry.setHours(0, 0, 0, 0);
+
+      const diff = expiry - today;
+      return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    }
+
+    function isExpiring(item) {
+      if (!item.expiryDate) return false;
+      const days = getDaysUntilExpiry(item.expiryDate);
+      return days >= 0 && days <= 2;
+    }
+
+    function isExpired(item) {
+      if (!item.expiryDate) return false;
+      return getDaysUntilExpiry(item.expiryDate) < 0;
+    }
+
+    function getLowStockItems() {
+      return inventory.filter(item => Number(item.quantity || 0) === 1);
+    }
+
+    function getOutStockItems() {
+      return inventory.filter(item => Number(item.quantity || 0) === 0);
+    }
+
+    function getExpiringItems() {
+      return inventory.filter(item => isExpiring(item));
+    }
+
+    function getExpiredItems() {
+      return inventory.filter(item => isExpired(item));
+    }
+
+    function updateSummary() {
+      document.getElementById("totalCount").textContent = inventory.length;
+      document.getElementById("lowCount").textContent = getLowStockItems().length;
+      document.getElementById("outCount").textContent = getOutStockItems().length;
+      document.getElementById("expiringCount").textContent = getExpiringItems().length;
+      document.getElementById("expiredCount").textContent = getExpiredItems().length;
+    }
+
+    function showStartupAlerts() {
+      const lowItems = getLowStockItems();
+      const outItems = getOutStockItems();
+      const expiringItems = getExpiringItems();
+      const expiredItems = getExpiredItems();
+
+      const alerts = [];
+
+      if (outItems.length > 0) alerts.push(`สินค้าหมดแล้ว <strong>${outItems.length}</strong> รายการ`);
+      if (lowItems.length > 0) alerts.push(`สินค้าใกล้หมด <strong>${lowItems.length}</strong> รายการ`);
+      if (expiredItems.length > 0) alerts.push(`สินค้าหมดอายุแล้ว <strong>${expiredItems.length}</strong> รายการ`);
+      if (expiringItems.length > 0) alerts.push(`สินค้าใกล้หมดอายุภายใน 2 วัน <strong>${expiringItems.length}</strong> รายการ`);
+
+      if (alerts.length === 0) {
+        hideMessage();
+        return;
+      }
+
+      showMessage(`🔔 ${alerts.join(" | ")} กดแท็บด้านบนเพื่อดูรายการ`, "warning");
+    }
+
+    function showMessage(html, type) {
+      const alertBox = document.getElementById("alertBox");
+      alertBox.style.display = "block";
+      alertBox.innerHTML = html;
+
+      if (type === "info") {
+        alertBox.style.background = "#eef6ff";
+        alertBox.style.borderColor = "#cfe2ff";
+        alertBox.style.color = "#204b78";
+      } else {
+        alertBox.style.background = "#fff3e3";
+        alertBox.style.borderColor = "#ffd6a1";
+        alertBox.style.color = "#7a4200";
+      }
+    }
+
+    function hideMessage() {
+      const alertBox = document.getElementById("alertBox");
+      alertBox.style.display = "none";
+      alertBox.innerHTML = "";
+    }
+
+    async function increaseItem(id) {
+      const item = inventory.find(item => String(item.id) === String(id));
+      if (!item) return;
+
+      item.quantity = Number(item.quantity || 0) + 1;
+      item.updatedAt = new Date().toISOString();
+
+      await putProductToDB(item);
+      await refreshInventory();
+    }
+
+    async function decreaseItem(id) {
+      const item = inventory.find(item => String(item.id) === String(id));
+      if (!item) return;
+
+      if (Number(item.quantity || 0) > 0) {
+        item.quantity = Number(item.quantity || 0) - 1;
+      }
+
+      item.updatedAt = new Date().toISOString();
+
+      await putProductToDB(item);
+      await refreshInventory();
+
+      if (Number(item.quantity || 0) === 1) {
+        alert(`${item.name} ${item.brand ? "(" + item.brand + ")" : ""} ใกล้หมดแล้ว เหลือ 1 ${item.unit}`);
+      }
+
+      if (Number(item.quantity || 0) === 0) {
+        alert(`${item.name} ${item.brand ? "(" + item.brand + ")" : ""} หมดแล้ว`);
+      }
+    }
+
+    function editItem(id) {
+      const item = inventory.find(item => String(item.id) === String(id));
+      if (!item) return;
+
+      document.getElementById("editId").value = item.id;
+      document.getElementById("formTitle").textContent = "แก้ไขสินค้า";
+      document.getElementById("saveButton").textContent = "บันทึกการแก้ไข";
+
+      if (categories[item.category]) {
+        document.getElementById("categorySelect").value = item.category;
+        handleCategoryChange();
+      } else {
+        document.getElementById("categorySelect").value = "อื่น ๆ";
+        handleCategoryChange();
+        document.getElementById("customCategory").value = item.category;
+      }
+
+      if (categories[item.category] && categories[item.category].includes(item.name)) {
+        document.getElementById("itemSelect").value = item.name;
+        handleItemChange();
+      } else {
+        document.getElementById("itemSelect").value = "อื่น ๆ";
+        handleItemChange();
+        document.getElementById("customItem").value = item.name;
+      }
+
+      document.getElementById("brandInput").value = item.brand || "";
+      document.getElementById("quantityInput").value = Number(item.quantity || 0);
+      document.getElementById("unitSelect").value = item.unit || "ชิ้น";
+      document.getElementById("hasExpiry").checked = !!item.expiryDate;
+      toggleExpiry();
+      document.getElementById("expiryDate").value = item.expiryDate || "";
+
+      currentImageData = item.image || placeholderImage();
+      document.getElementById("imagePreview").src = currentImageData;
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function copyItem(id) {
+      const item = inventory.find(item => String(item.id) === String(id));
+      if (!item) return;
+
+      const now = new Date().toISOString();
+
+      await putProductToDB({
+        ...item,
+        id: newId(),
+        quantity: 1,
+        createdAt: now,
+        updatedAt: now
+      });
+
+      await refreshInventory();
+      showMessage("คัดลอกรายการแล้ว โดยตั้งจำนวนเริ่มต้นเป็น 1", "info");
+    }
+
+    async function deleteItem(id) {
+      const item = inventory.find(item => String(item.id) === String(id));
+      if (!item) return;
+
+      const confirmDelete = confirm(`ต้องการลบ "${item.name}" ${item.brand ? "(" + item.brand + ")" : ""} หรือไม่?`);
+      if (!confirmDelete) return;
+
+      await deleteProductFromDB(String(id));
+      await refreshInventory();
+    }
+
+    function exportData() {
+      const data = {
+        app: "Home Stock IndexedDB",
+        version: 3,
+        exportedAt: new Date().toISOString(),
+        note: "ไฟล์นี้ใช้สำหรับสำรองข้อมูลหรือย้ายเครื่อง ข้อมูลรวมรูปภาพสินค้าแบบ base64",
+        inventory: inventory.map(normalizeProduct)
+      };
+
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `home-stock-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      URL.revokeObjectURL(url);
+      showMessage("สร้างไฟล์สำรองข้อมูลแล้ว ถ้าใช้มือถือให้เลือกบันทึกไว้ในเครื่อง, Google Drive, iCloud Drive หรือ LINE Keep ตามสะดวก", "info");
+    }
+
+    async function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+
+      reader.onload = async function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          const importedInventory = Array.isArray(data) ? data : data.inventory;
+
+          if (!Array.isArray(importedInventory)) {
+            alert("ไฟล์ไม่ถูกต้อง ไม่พบรายการสินค้า");
+            return;
+          }
+
+          const confirmImport = confirm(
+            `พบข้อมูล ${importedInventory.length} รายการ\nต้องการนำเข้าข้อมูลนี้หรือไม่?\n\nหมายเหตุ: ข้อมูลเดิมในเครื่องนี้จะถูกแทนที่`
+          );
+
+          if (!confirmImport) return;
+
+          await replaceAllProductsInDB(importedInventory);
+          await refreshInventory();
+
+          alert("นำเข้าข้อมูลเรียบร้อยแล้ว");
+          showMessage(`นำเข้าข้อมูลเรียบร้อยแล้ว จำนวน ${importedInventory.length} รายการ`, "info");
+        } catch (error) {
+          alert("ไม่สามารถอ่านไฟล์ได้ กรุณาตรวจสอบว่าเป็นไฟล์ JSON ที่สำรองจากระบบนี้");
+        } finally {
+          event.target.value = "";
+        }
+      };
+
+      reader.readAsText(file);
+    }
+
+    async function clearAllData() {
+      const confirmText = prompt('ถ้าต้องการล้างข้อมูลทั้งหมด ให้พิมพ์คำว่า "ล้างข้อมูล"');
+
+      if (confirmText !== "ล้างข้อมูล") {
+        alert("ยกเลิกการล้างข้อมูล");
+        return;
+      }
+
+      await replaceAllProductsInDB([]);
+      resetForm();
+      await refreshInventory();
+      showMessage("ล้างข้อมูลทั้งหมดในเครื่องนี้แล้ว", "info");
+    }
+
+    initialize();
+  </script>
+</body>
+</html>
